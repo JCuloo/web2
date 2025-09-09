@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="hr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login</title>
+    <link rel="stylesheet" href="styleLogin.css" />
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  </head>
+  <body>
+    <div class="main">
+      <div class="login">
+        <form id="loginForm">
+          <label for="email">Email:</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="Email"
+            required
+            autocomplete="email"
+          />
+
+          <label for="lozinka">Lozinka:</label>
+          <input
+            type="password"
+            id="lozinka"
+            placeholder="Password"
+            required
+            autocomplete="current-password"
+          />
+
+          <button type="submit">Login</button>
+        </form>
+        <div
+          id="loginMessage"
+          style="color: red; text-align: center; margin-top: 10px"
+        ></div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="handler.js"></script>
+  </body>
+</html>

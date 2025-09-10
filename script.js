@@ -58,42 +58,104 @@ function TyCars(tipMotora) {
   showCars(filtrirani);
 }
 
-// Update navbar linkove i prikaz “Manage” ako je admin
+// Dodaj i ažuriraj linkove u navbaru (topnav i main-nav)
 function updateNavbarLinks() {
   const userType = sessionStorage.getItem("userType");
   const homeLink = document.getElementById("homeLink");
   const faqLink = document.getElementById("faqLink");
-  const manageLink = document.getElementById("manageLink");
 
+  const nav =
+    document.getElementById("main-nav") || document.getElementById("topnav");
+  if (!nav) return;
+
+  // Update Home i FAQ linkova
   if (homeLink && faqLink) {
     if (userType === "admin") {
       homeLink.setAttribute("href", "pocetnaAdmin.html");
       faqLink.setAttribute("href", "pocetnaAdmin.html#FAQ");
-      if (manageLink) manageLink.style.display = "inline";
-    } else {
+    } else if (userType === "korisnik") {
       homeLink.setAttribute("href", "pocetnaKorisnik.html");
       faqLink.setAttribute("href", "pocetnaKorisnik.html#FAQ");
-      if (manageLink) manageLink.style.display = "none";
     }
+  }
+
+  // Ukloni prethodni Manage link ako postoji
+  const existingManage = document.getElementById("manageLink");
+  if (existingManage) existingManage.remove();
+
+  // Dodaj Manage link samo ako je admin
+  if (userType === "admin") {
+    const manageLink = document.createElement("a");
+    manageLink.id = "manageLink";
+    manageLink.href = "manage.html"; // prilagodi po potrebi
+    manageLink.textContent = "Manage";
+    // Dodaj prije Logout linka ako postoji, inače na kraj
+    const logout = document.getElementById("logoutBtn");
+    if (logout) {
+      nav.insertBefore(manageLink, logout);
+    } else {
+      nav.appendChild(manageLink);
+    }
+  }
+
+  // Logout gumb
+  if (userType && !document.getElementById("logoutBtn")) {
+    const logoutLink = document.createElement("a");
+    logoutLink.id = "logoutBtn";
+    logoutLink.href = "#";
+    logoutLink.textContent = "Logout";
+    logoutLink.classList.add("split");
+
+    logoutLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      logoutUser();
+    });
+
+    nav.appendChild(logoutLink);
+  } else if (!userType && document.getElementById("logoutBtn")) {
+    // Ako nitko nije prijavljen, ukloni Logout
+    document.getElementById("logoutBtn").remove();
   }
 }
 
-// Event listener za filter gumbe
-document.addEventListener("DOMContentLoaded", () => {
-  LoadCars();
-  updateNavbarLinks();
+// Funkcija za logout
+function logoutUser() {
+  sessionStorage.clear(); // brišemo podatke iz sessionStorage
+  window.location.href = "login.html";
+}
 
-  document.querySelectorAll(".car-category .button").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      const tip = btn.getAttribute("data-tip");
-      TyCars(tip);
-    });
-  });
-});
-
-// Pokreni učitavanje svih vozila
+// Učitaj sva vozila
 function LoadCars() {
   const data = getCars();
   showCars(data?.data || []);
 }
+
+// Event listeneri DOMContentLoaded
+document.addEventListener("DOMContentLoaded", () => {
+  updateNavbarLinks();
+
+  // Ako postoji kategorija filter gumbi (cars.html)
+  document.querySelectorAll(".car-category .button").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const tip = btn.getAttribute("data-tip");
+      if (tip) TyCars(tip);
+    });
+  });
+
+  // Ako postoji FAQ sekcija
+  document.querySelectorAll(".faq-question").forEach((button) => {
+    button.addEventListener("click", () => {
+      const answer = button.nextElementSibling;
+      if (answer) {
+        answer.style.display =
+          answer.style.display === "block" ? "none" : "block";
+      }
+    });
+  });
+
+  // Učitaj vozila ako postoji container
+  if (document.getElementById("vehicleContainer")) {
+    LoadCars();
+  }
+});

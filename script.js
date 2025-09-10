@@ -39,6 +39,7 @@ function showCars(vozila) {
   container.innerHTML = "";
 
   const userType = sessionStorage.getItem("userType");
+  const userId = sessionStorage.getItem("korisnik_id");
 
   vozila.forEach((vehicle) => {
     console.log("Vehicle object:", vehicle);
@@ -52,20 +53,59 @@ function showCars(vozila) {
     `;
 
     if (userType === "korisnik") {
-      const reserveBtn = document.createElement("button");
-      reserveBtn.textContent = "Rezerviraj";
+      const buttonContainer = document.createElement("div");
+      buttonContainer.classList.add("button-container");
 
-      if (vehicle.stanje_rezervacije === "rezervirano") {
-        reserveBtn.classList.add("red");
-        reserveBtn.disabled = true;
+      // Provjeri je li vozilo rezervirano
+      const isReserved = vehicle.stanje_rezervacije === "rezervirano";
+
+      if (isReserved) {
+        // Provjeri je li trenutni korisnik vlasnik rezervacije
+        // Koristimo parseInt i provjeru za null/undefined vrijednosti
+        const reservationOwnerId = vehicle.rezervirao_korisnik_id
+          ? parseInt(vehicle.rezervirao_korisnik_id)
+          : null;
+        const currentUserId = userId ? parseInt(userId) : null;
+
+        const isOwner = reservationOwnerId === currentUserId;
+
+        console.log("Reservation check:", {
+          vehicleId: vehicle.ID,
+          isReserved,
+          reservationOwnerId,
+          currentUserId,
+          isOwner,
+        });
+
+        if (isOwner) {
+          // Korisnik je vlasnik rezervacije - prikaži gumb za otkazivanje
+          const cancelBtn = document.createElement("button");
+          cancelBtn.textContent = "Otkaži";
+          cancelBtn.classList.add("red");
+          cancelBtn.addEventListener("click", () => {
+            cancelReservation(vehicle.ID);
+          });
+          buttonContainer.appendChild(cancelBtn);
+        } else {
+          // Vozilo je rezervirano, ali ne od strane ovog korisnika
+          const reservedBtn = document.createElement("button");
+          reservedBtn.textContent = "Rezervirano";
+          reservedBtn.classList.add("disabled");
+          reservedBtn.disabled = true;
+          buttonContainer.appendChild(reservedBtn);
+        }
       } else {
+        // Vozilo je slobodno - prikaži gumb za rezervaciju
+        const reserveBtn = document.createElement("button");
+        reserveBtn.textContent = "Rezerviraj";
         reserveBtn.classList.add("green");
         reserveBtn.addEventListener("click", () => {
           reserveCar(vehicle.ID);
         });
+        buttonContainer.appendChild(reserveBtn);
       }
 
-      card.appendChild(reserveBtn);
+      card.appendChild(buttonContainer);
     }
 
     container.appendChild(card);
@@ -84,18 +124,48 @@ function reserveCar(vehicleId) {
 
   if (response.status === "success") {
     console.log("Rezervacija uspjela:", response.message);
+    alert("Rezervacija uspješna!");
     LoadCars(); // refresh da se boje gumba ažuriraju
   } else {
     console.error("Greška pri rezervaciji:", response.message);
+    alert("Greška pri rezervaciji: " + response.message);
+  }
+}
+
+// Funkcija za otkazivanje rezervacije
+function cancelReservation(vehicleId) {
+  if (!confirm("Jeste li sigurni da želite otkazati rezervaciju?")) {
+    return;
+  }
+
+  const inData = {
+    projekt: "p_jculo",
+    procedura: "cancelReservation",
+    vehicleId: vehicleId,
+  };
+
+  const response = fetchData(inData);
+
+  if (response.status === "success") {
+    console.log("Rezervacija otkazana:", response.message);
+    alert("Rezervacija otkazana!");
+    LoadCars(); // refresh da se prikaz ažurira
+  } else {
+    console.error("Greška pri otkazivanju:", response.message);
+    alert("Greška pri otkazivanju rezervacije: " + response.message);
   }
 }
 
 // Filtriranje po tipu motora
 function TyCars(tipMotora) {
-  const data = getCars();
+  const inData = {
+    projekt: "p_jculo",
+    procedura: "p_filterCars",
+    tipMotora: tipMotora,
+  };
+  const data = fetchData(inData);
   const vozila = data?.data || [];
-  const filtrirani = vozila.filter((v) => v.tipMotora === tipMotora);
-  showCars(filtrirani);
+  showCars(vozila);
 }
 
 // Dodaj i ažuriraj linkove u navbaru

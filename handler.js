@@ -25,6 +25,9 @@ function login(event) {
   console.log("Pronađeni korisnik:", outData.found_in_db);
 
   if (outData.login === "Lozinka ispravna") {
+    // DODAJTE OVO - spremite korisnički ID u sessionStorage
+    sessionStorage.setItem("korisnik_id", outData.found_in_db.ID);
+
     if (outData.found_in_db.tipKorisnika == 1) {
       sessionStorage.setItem("userType", "korisnik");
       window.location.href = "pocetnaKorisnik.html";

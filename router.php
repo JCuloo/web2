@@ -59,11 +59,13 @@ if ($data['procedura'] === 'login') {
 // ----- DOBAVI SVA VOZILA (sa statusom rezervacije) -----
 if ($data['procedura'] === 'p_zupanije') {
     $query = '
-        SELECT v.*,
-               COALESCE(r.stanje, \'slobodno\') AS stanje_rezervacije
+        SELECT 
+            v.*,
+            COALESCE(r.stanje, \'slobodno\') AS stanje_rezervacije,
+            r."korisnikID" AS rezervirao_korisnik_id
         FROM "Vozila" v
-        LEFT JOIN "Rezervacije" r
-               ON v."ID" = r."voziloID" AND r.stanje = \'rezervirano\'
+        LEFT JOIN "Rezervacije" r ON v."ID" = r."voziloID" 
+            AND (r.stanje = \'rezervirano\' OR r.stanje IS NULL)
     ';
     $result = pg_query($connection, $query);
 
@@ -85,11 +87,13 @@ if ($data['procedura'] === 'p_zupanije') {
 if ($data['procedura'] === 'p_filterCars') {
     $tipMotora = $data['tipMotora'] ?? '';
     $query = '
-        SELECT v.*,
-               COALESCE(r.stanje, \'slobodno\') AS stanje_rezervacije
+        SELECT 
+            v.*,
+            COALESCE(r.stanje, \'slobodno\') AS stanje_rezervacije,
+            r."korisnikID" AS rezervirao_korisnik_id
         FROM "Vozila" v
-        LEFT JOIN "Rezervacije" r
-               ON v."ID" = r."voziloID" AND r.stanje = \'rezervirano\'
+        LEFT JOIN "Rezervacije" r ON v."ID" = r."voziloID" 
+            AND (r.stanje = \'rezervirano\' OR r.stanje IS NULL)
         WHERE v."tipMotora" = $1
     ';
     $result = pg_query_params($connection, $query, [$tipMotora]);
@@ -123,6 +127,15 @@ if ($data['procedura'] === 'reserveCar') {
         exit;
     }
 
+    // Provjeri je li vozilo već rezervirano
+    $checkQuery = 'SELECT * FROM "Rezervacije" WHERE "voziloID" = $1 AND "stanje" = $2';
+    $checkResult = pg_query_params($connection, $checkQuery, [$voziloId, 'rezervirano']);
+    
+    if ($checkResult && pg_num_rows($checkResult) > 0) {
+        echo json_encode(["status" => "error", "message" => "Vozilo je već rezervirano"]);
+        exit;
+    }
+
     $datRez = date('Y-m-d');
     $datumZavrsetka = date('Y-m-d', strtotime('+7 days'));
     $stanje = 'rezervirano';
@@ -133,6 +146,42 @@ if ($data['procedura'] === 'reserveCar') {
 
     if ($result) {
         echo json_encode(["status" => "success", "message" => "Rezervacija je dodana"]);
+    } else {
+        echo json_encode(["status" => "error", "message" => pg_last_error($connection)]);
+    }
+    exit;
+}
+
+// ----- OTKAZIVANJE REZERVACIJE -----
+if ($data['procedura'] === 'cancelReservation') {
+    if (!isset($_SESSION['korisnik_id'])) {
+        echo json_encode(["status" => "error", "message" => "Korisnik nije prijavljen"]);
+        exit;
+    }
+
+    $korisnikId = intval($_SESSION['korisnik_id']);
+    $voziloId = isset($data['vehicleId']) ? intval($data['vehicleId']) : 0;
+
+    if ($voziloId <= 0) {
+        echo json_encode(["status" => "error", "message" => "Neispravan ID vozila"]);
+        exit;
+    }
+
+    // Provjeri je li korisnik vlasnik rezervacije
+    $checkQuery = 'SELECT * FROM "Rezervacije" WHERE "voziloID" = $1 AND "korisnikID" = $2 AND "stanje" = $3';
+    $checkResult = pg_query_params($connection, $checkQuery, [$voziloId, $korisnikId, 'rezervirano']);
+    
+    if (!$checkResult || pg_num_rows($checkResult) === 0) {
+        echo json_encode(["status" => "error", "message" => "Nema aktivne rezervacije za ovo vozilo ili niste vlasnik rezervacije"]);
+        exit;
+    }
+
+    // Ažuriraj stanje rezervacije na 'otkazano'
+    $updateQuery = 'UPDATE "Rezervacije" SET "stanje" = $1 WHERE "voziloID" = $2 AND "korisnikID" = $3 AND "stanje" = $4';
+    $result = pg_query_params($connection, $updateQuery, ['otkazano', $voziloId, $korisnikId, 'rezervirano']);
+
+    if ($result) {
+        echo json_encode(["status" => "success", "message" => "Rezervacija je otkazana"]);
     } else {
         echo json_encode(["status" => "error", "message" => pg_last_error($connection)]);
     }

@@ -37,6 +37,8 @@ function showCars(vozila) {
   if (!container) return;
   container.innerHTML = "";
 
+  const userType = sessionStorage.getItem("userType");
+
   vozila.forEach((vehicle) => {
     const card = document.createElement("div");
     card.classList.add("cardCars");
@@ -46,8 +48,36 @@ function showCars(vozila) {
       <p>Godina: ${vehicle.godProizvodnje}</p>
       <p>Cijena: ${vehicle.cijena} €</p>
     `;
+
+    // Dodaj gumb rezervacije ako je korisnik
+    if (userType === "korisnik") {
+      const reserveBtn = document.createElement("button");
+      reserveBtn.textContent = "Rezerviraj";
+      reserveBtn.addEventListener("click", () => {
+        reserveCar(vehicle.ID);
+      });
+      card.appendChild(reserveBtn);
+    }
+
     container.appendChild(card);
   });
+}
+
+// Funkcija za rezervaciju
+function reserveCar(vehicleId) {
+  const inData = {
+    projekt: "p_jculo",
+    procedura: "reserveCar",
+    vehicleId: vehicleId,
+  };
+
+  const response = fetchData(inData);
+
+  if (response.status === "success") {
+    console.log("Vozilo je uspješno rezervirano!");
+  } else {
+    console.error("Greška pri rezervaciji:", response.message);
+  }
 }
 
 // Filtriranje po tipu motora
@@ -68,7 +98,6 @@ function updateNavbarLinks() {
     document.getElementById("main-nav") || document.getElementById("topnav");
   if (!nav) return;
 
-  // Update Home i FAQ linkova
   if (homeLink && faqLink) {
     if (userType === "admin") {
       homeLink.setAttribute("href", "pocetnaAdmin.html");
@@ -79,17 +108,14 @@ function updateNavbarLinks() {
     }
   }
 
-  // Ukloni prethodni Manage link ako postoji
   const existingManage = document.getElementById("manageLink");
   if (existingManage) existingManage.remove();
 
-  // Dodaj Manage link samo ako je admin
   if (userType === "admin") {
     const manageLink = document.createElement("a");
     manageLink.id = "manageLink";
-    manageLink.href = "manage.html"; // prilagodi po potrebi
+    manageLink.href = "manage.html";
     manageLink.textContent = "Manage";
-    // Dodaj prije Logout linka ako postoji, inače na kraj
     const logout = document.getElementById("logoutBtn");
     if (logout) {
       nav.insertBefore(manageLink, logout);
@@ -98,7 +124,6 @@ function updateNavbarLinks() {
     }
   }
 
-  // Logout gumb
   if (userType && !document.getElementById("logoutBtn")) {
     const logoutLink = document.createElement("a");
     logoutLink.id = "logoutBtn";
@@ -113,14 +138,13 @@ function updateNavbarLinks() {
 
     nav.appendChild(logoutLink);
   } else if (!userType && document.getElementById("logoutBtn")) {
-    // Ako nitko nije prijavljen, ukloni Logout
     document.getElementById("logoutBtn").remove();
   }
 }
 
 // Funkcija za logout
 function logoutUser() {
-  sessionStorage.clear(); // brišemo podatke iz sessionStorage
+  sessionStorage.clear();
   window.location.href = "login.html";
 }
 
@@ -134,7 +158,6 @@ function LoadCars() {
 document.addEventListener("DOMContentLoaded", () => {
   updateNavbarLinks();
 
-  // Ako postoji kategorija filter gumbi (cars.html)
   document.querySelectorAll(".car-category .button").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -143,7 +166,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Ako postoji FAQ sekcija
   document.querySelectorAll(".faq-question").forEach((button) => {
     button.addEventListener("click", () => {
       const answer = button.nextElementSibling;
@@ -154,7 +176,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Učitaj vozila ako postoji container
   if (document.getElementById("vehicleContainer")) {
     LoadCars();
   }

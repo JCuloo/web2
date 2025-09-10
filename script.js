@@ -12,12 +12,13 @@ function fetchData(inData) {
       try {
         result = typeof data === "string" ? JSON.parse(data) : data;
       } catch (e) {
-        console.log("Greška parsiranja JSON:", e, data);
+        console.error("Greška parsiranja JSON:", e, data);
         result = { status: "error", message: "Neispravan JSON" };
       }
     },
     error: function (jqXHR, textStatus, errorThrown) {
-      console.log("Greška AJAX-a:", textStatus, errorThrown);
+      console.error("Greška AJAX-a:", textStatus, errorThrown);
+      console.error("Odgovor servera:", jqXHR.responseText);
       result = { status: "error", message: "Greška pri pozivu backend-a" };
     },
     async: false,
@@ -40,6 +41,7 @@ function showCars(vozila) {
   const userType = sessionStorage.getItem("userType");
 
   vozila.forEach((vehicle) => {
+    console.log("Vehicle object:", vehicle);
     const card = document.createElement("div");
     card.classList.add("cardCars");
     card.innerHTML = `
@@ -49,13 +51,20 @@ function showCars(vozila) {
       <p>Cijena: ${vehicle.cijena} €</p>
     `;
 
-    // Dodaj gumb rezervacije ako je korisnik
     if (userType === "korisnik") {
       const reserveBtn = document.createElement("button");
       reserveBtn.textContent = "Rezerviraj";
-      reserveBtn.addEventListener("click", () => {
-        reserveCar(vehicle.ID);
-      });
+
+      if (vehicle.stanje_rezervacije === "rezervirano") {
+        reserveBtn.classList.add("red");
+        reserveBtn.disabled = true;
+      } else {
+        reserveBtn.classList.add("green");
+        reserveBtn.addEventListener("click", () => {
+          reserveCar(vehicle.ID);
+        });
+      }
+
       card.appendChild(reserveBtn);
     }
 
@@ -74,7 +83,8 @@ function reserveCar(vehicleId) {
   const response = fetchData(inData);
 
   if (response.status === "success") {
-    console.log("Vozilo je uspješno rezervirano!");
+    console.log("Rezervacija uspjela:", response.message);
+    LoadCars(); // refresh da se boje gumba ažuriraju
   } else {
     console.error("Greška pri rezervaciji:", response.message);
   }
@@ -88,7 +98,7 @@ function TyCars(tipMotora) {
   showCars(filtrirani);
 }
 
-// Dodaj i ažuriraj linkove u navbaru (topnav i main-nav)
+// Dodaj i ažuriraj linkove u navbaru
 function updateNavbarLinks() {
   const userType = sessionStorage.getItem("userType");
   const homeLink = document.getElementById("homeLink");
@@ -154,7 +164,7 @@ function LoadCars() {
   showCars(data?.data || []);
 }
 
-// Event listeneri DOMContentLoaded
+// Event listeneri
 document.addEventListener("DOMContentLoaded", () => {
   updateNavbarLinks();
 

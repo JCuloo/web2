@@ -184,3 +184,31 @@ body {
   width: 100%;
   border-radius: 5px;
 }
+/* Gumbi za rezervaciju vozila */
+.cardCars button {
+  padding: 10px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #fff;
+}
+
+/* Gumb za slobodna vozila */
+.cardCars button.green {
+  background-color: #28a745;
+}
+
+.cardCars button.green:hover {
+  background-color: #218838;
+  transform: scale(1.05);
+}
+
+/* Gumb za rezervirana vozila */
+.cardCars button.red {
+  background-color: #dc3545;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
